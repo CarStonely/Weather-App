@@ -15,67 +15,15 @@ let networkCounter = 0;
 let lastTx = 0;
 let lastRx = 0;
 let lastTime = Date.now();
-
-const weatherPrompt = `You are a helpful assistant. Given the following JSON and weather_code mapping, parse the data and return (A) a one-sentence summary for every day, (B) a short paragraph summary of the upcoming week, and (C) a per-day list with date, human-readable description, and a one-line practical advice (e.g., bring an umbrella, expect snow, drive carefully, wear a coat).
-
-JSON:
-{
-  "daily": {
-    "time": [
-      "2025-11-20",
-      "2025-11-21",
-      "2025-11-22",
-      "2025-11-23",
-      "2025-11-24",
-      "2025-11-25",
-      "2025-11-26"
-    ],
-    "weather_code": [85, 0, 3, 3, 71, 61, 45]
-  }
-}
-
-Weather code mapping (WMO-like):
-0: Clear sky
-1: Mainly clear
-2: Partly cloudy
-3: Overcast
-45: Fog
-48: Depositing rime fog
-51: Light drizzle
-53: Moderate drizzle
-55: Heavy drizzle
-56: Light freezing drizzle
-57: Heavy freezing drizzle
-61: Slight rain
-63: Moderate rain
-65: Heavy rain
-66: Light freezing rain
-67: Heavy freezing rain
-71: Light snowfall
-73: Moderate snowfall
-75: Heavy snowfall
-77: Snow grains
-80: Rain showers — slight
-81: Rain showers — moderate
-82: Rain showers — violent
-85: Snow showers — slight
-86: Snow showers — heavy
-95: Thunderstorm — slight or moderate
-96: Thunderstorm with slight hail
-99: Thunderstorm with heavy hail
-
-Instructions:
-- Map each numeric code from the JSON to the description above.
-- Make the "today" sentence start with the date (first date in the time array).
-- Keep the plain-text block concise (no more than ~6 sentences).
-- Do not add any extra commentary outside the requested plain-text block and the compact JSON.
-- Don't create an json structure in your answer; just provide the plain-text response as specified.`;
-
-function getOpenAI(userPrompt){
+let weather1Prompt = '';
+let weather2Prompt = '';
+let openAIoutput = '';
+let zipcode = 0;
+function getOpenAI(weather1Prompt, weather2Prompt) {
     const openaiAnswer = {
         model: "gpt-5",
         input: [
-            { role: "user", content: JSON.stringify(userPrompt)}//weatherPrompt }
+            { role: "user", content: "Here will be json and give out a 5 sentence summary of the weekly forcast from the information from the json"+JSON.stringify(weather1Prompt) + "Here is more json and information about the same place "+ JSON.stringify(weather2Prompt)}//weatherPrompt }
         ],
     };
     a=$.ajax({
@@ -87,11 +35,12 @@ function getOpenAI(userPrompt){
         },
     data: JSON.stringify(openaiAnswer)
     }).done(function(x){  
-            const openAIoutput = x.output[1].content[0].text;
+            openAIoutput = x.output[1].content[0].text;
             console.log("OpenAI test output:", openAIoutput);
-            $("#forecast").append(`
-                <div style="margin-top: 20px; font-size: 16px; white-space: pre-wrap;">${openAIoutput}</div>
+            $("#aiResponse").append(`
+                <p>${openAIoutput}<p>
             `);
+            addToDatabase();
         }).fail(function(errorThrown){
             console.error("OpenAI request failed:", errorThrown);
         });
@@ -114,6 +63,7 @@ function getWeather2(zipcode) {
     })
     .fail(function(errorThrown){
             console.error("Weather request failed:", errorThrown);
+            alert("Invalid Zipcode. Please try again.");
         });
 }
 function getForecast(lat, lon) {
@@ -128,39 +78,32 @@ function getForecast(lat, lon) {
     })
     .done(function(data) {   
         const descriptions = [];
-        const temps = []
-        const seenDates = new Set();
+        const seenDates = [];
         const icons = []; 
 
         data.list.forEach(item => {
             const date = item.dt_txt.substring(0, 10);
-            if (!seenDates.has(date)) {
-                seenDates.add(date);
+
+            if (!seenDates.includes(date)) { 
+                seenDates.push(date);
                 descriptions.push(item.weather[0].description);
                 icons.push(item.weather[0].icon);
-                temps.push(Math.round(item.main.temp - 273.15));
             }
         });
-        getOpenAI(data);
-        $("#forecast").append(`
-            <h3 style="grid-column: 1/-1; text-align: center; color: #667eea;">6-Day Forecast for ${data.city.name}</h3>
+        console.log("Seen Dates:", data.list);
+        for (let i = 0; i < data.list.length; i++) {
+            weather2Prompt += data.list[i].weather[0].description + ", ";
+        }
+        console.log("Weather2 Prompt:", weather2Prompt);
+        $("#input-area").append(`
+            <h3>6-Day Forecast for ${data.city.name}</h3>
         `);
-        
-        const dates = Array.from(seenDates);
+
         for (let i = 0; i < descriptions.length; i++) {
             const iconUrl = `https://openweathermap.org/img/wn/${icons[i]}@2x.png`;
-            const dateObject = new Date(dates[i]);
-            const dayOfWeek = dateObject.toLocaleDateString('en-US', { weekday: 'long' });
-            monthDay = dateObject.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-            const displayDate = `${dayOfWeek}, ${monthDay}`;
-            
             $("#forecast").append(`
-                <div class="forecast-card">
-                    <h4>${displayDate}</h4>
-                    <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
-                    <div style="font-size: 2.2rem; font-weight: bold; color: #667eea; margin: 10px 0;">${temps[i]}°C</div>
-                    <p>${descriptions[i]}</p>
-                </div>
+                <img src="${iconUrl}" width="50" height="50">
+                <div style="margin-left: 12px; font-size: 16px;">${seenDates[i]} ${descriptions[i]}</div>
             `);
         }
     })
@@ -179,20 +122,37 @@ function getWeather(lat, lon) {
             daily: "weather_code"
         }
     }).done(function(data) {
-            const weatherJSON = JSON.stringify(data.daily);
-            getOpenAI(data.daily);
+            weather1Prompt = "Here are the weather codes" + data.daily.weather_code;
+            getOpenAI(weather1Prompt, weather2Prompt);
         }).fail(function(errorThrown) {
             console.error("Weather API request failed:", errorThrown);
         });
 }
 
+function addToDatabase() {
+    $.ajax({
+        url: "/final.php/addLog?request=" + zipcode + "&weather1=" + encodeURIComponent(JSON.stringify(weather1Prompt))+ "&weather2=" + encodeURIComponent(JSON.stringify(weather2Prompt)) + "&openai=" + encodeURIComponent(openAIoutput),
+        method: "POST",
+    })
+    .done(function(data) {
+        console.log("Log added to database");
+    }).fail(function(errorThrown) {
+        console.error("Failed to add log to database:", errorThrown);
+    });
+
+}
+
 $(document).ready(function() {
     $("#send").click(function () {
-        const text = $("#zipcode").val();
-        if (!text.trim()) {
+        zipcode = $("#zipcode").val();
+        if (!zipcode.trim()) {
             alert("Please enter zipcode");
             return;
         }
-        getWeather2(text);
+        $("#input-area h3").remove();
+        $("#aiResponse p").remove();
+        $("#forecast").html("");
+
+        getWeather2(zipcode);
     });
 });
