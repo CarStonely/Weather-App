@@ -141,13 +141,18 @@ function getForecast(lat, lon) {
         });
         getOpenAI(data);
         $("#forecast").append(`
-            <h3>6-Day Forecast for ${data.city.name}</h3>
+            <h3 style="grid-column: 1/-1; text-align: center; color: #667eea;">6-Day Forecast for ${data.city.name}</h3>
         `);
+        
+        const dates = Array.from(seenDates);
         for (let i = 0; i < descriptions.length; i++) {
             const iconUrl = `https://openweathermap.org/img/wn/${icons[i]}@2x.png`;
             $("#forecast").append(`
-                <img src="${iconUrl}" alt="${descriptions[i]}" width="50" height="50">
-                <div style="margin-left: 12px; font-size: 16px;">${descriptions[i]}</div>
+                <div class="forecast-card">
+                    <h4>${dates[i]}</h4>
+                    <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
+                    <p>${descriptions[i]}</p>
+                </div>
             `);
         }
     })
