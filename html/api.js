@@ -147,9 +147,14 @@ function getForecast(lat, lon) {
         const dates = Array.from(seenDates);
         for (let i = 0; i < descriptions.length; i++) {
             const iconUrl = `https://openweathermap.org/img/wn/${icons[i]}@2x.png`;
+            const dateObject = new Date(dates[i]);
+            const dayOfWeek = dateObject.toLocaleDateString('en-US', { weekday: 'long' });
+            monthDay = dateObject.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+            const displayDate = `${dayOfWeek}, ${monthDay}`;
+            
             $("#forecast").append(`
                 <div class="forecast-card">
-                    <h4>${dates[i]}</h4>
+                    <h4>${displayDate}</h4>
                     <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
                     <p>${descriptions[i]}</p>
                 </div>
