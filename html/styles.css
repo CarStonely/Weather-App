@@ -1,0 +1,6 @@
+
+body{
+      margin:0;
+      background: linear-gradient(180deg, #eef5ff 0%, var(--bg) 100%);
+      color:#0f1724;
+    }
