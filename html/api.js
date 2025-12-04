@@ -128,6 +128,7 @@ function getForecast(lat, lon) {
     })
     .done(function(data) {   
         const descriptions = [];
+        const temps = []
         const seenDates = new Set();
         const icons = []; 
 
@@ -137,6 +138,7 @@ function getForecast(lat, lon) {
                 seenDates.add(date);
                 descriptions.push(item.weather[0].description);
                 icons.push(item.weather[0].icon);
+                temps.push(Math.round(item.main.temp - 273.15));
             }
         });
         getOpenAI(data);
@@ -156,6 +158,7 @@ function getForecast(lat, lon) {
                 <div class="forecast-card">
                     <h4>${displayDate}</h4>
                     <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
+                    <div style="font-size: 2.2rem; font-weight: bold; color: #667eea; margin: 10px 0;">${temps[i]}°C</div>
                     <p>${descriptions[i]}</p>
                 </div>
             `);
