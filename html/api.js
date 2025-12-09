@@ -60,6 +60,20 @@ function getWeather2(zipcode) {
         lat = data.coord.lat;
         getForecast(lat, lon);
         getWeather(lat, lon);
+
+        const temperature = Math.round(data.main.temp - 273.15);
+        const city = data.name;
+        const description = data.weather[0].description;
+        const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
+
+        $("#current-weather").html(`
+            <div class ="current-weather-card">
+            <h2> ${city}</h2>
+            <img src="${iconUrl}" alt="${description}" width="100" >
+            <div class="current-temp">${temperature}°C</div>
+            <p class = description>${description}</p>
+            </div>
+        `)
     })
     .fail(function(errorThrown){
             console.error("Weather request failed:", errorThrown);
@@ -78,6 +92,7 @@ function getForecast(lat, lon) {
     })
     .done(function(data) {   
         const descriptions = [];
+        const temperatures = [];
         const seenDates = [];
         const icons = []; 
 
@@ -88,6 +103,7 @@ function getForecast(lat, lon) {
                 seenDates.push(date);
                 descriptions.push(item.weather[0].description);
                 icons.push(item.weather[0].icon);
+                temperatures.push(Math.round(item.main.temp - 273.15));
             }
         });
         console.log("Seen Dates:", data.list);
@@ -95,15 +111,24 @@ function getForecast(lat, lon) {
             weather2Prompt += data.list[i].weather[0].description + ", ";
         }
         console.log("Weather2 Prompt:", weather2Prompt);
-        $("#input-area").append(`
+        $("#forecast").append(`
             <h3>6-Day Forecast for ${data.city.name}</h3>
         `);
 
         for (let i = 0; i < descriptions.length; i++) {
             const iconUrl = `https://openweathermap.org/img/wn/${icons[i]}@2x.png`;
+            const dateObj = new Date(seenDates[i]);
+            const dayOfWeek = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
+            const monthDay = dateObj.toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+            const displayDate = `${dayOfWeek}, ${monthDay}`;
+
             $("#forecast").append(`
-                <img src="${iconUrl}" width="50" height="50">
-                <div style="margin-left: 12px; font-size: 16px;">${seenDates[i]} ${descriptions[i]}</div>
+                <div class="forecast-card">
+                    <h4>${displayDate}</h4>
+                    <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
+                    <div class="temperature">${temperatures[i]}°C</div>
+                    <p class="description">${descriptions[i]}</p>
+                </div>
             `);
         }
     })
