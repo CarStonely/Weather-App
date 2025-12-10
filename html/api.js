@@ -19,6 +19,21 @@ let weather1Prompt = '';
 let weather2Prompt = '';
 let openAIoutput = '';
 let zipcode = 0;
+
+var weatherData ={
+    current: null,
+    forecast: null,
+    unit: 'C'
+};
+
+function celciusToFarenheit(c){
+    return (c * 9/5) + 32;
+}
+
+function kmhToMph(kmh ){
+   return kmh * 0.621371
+}
+
 function getOpenAI(weather1Prompt, weather2Prompt) {
     const openaiAnswer = {
         model: "gpt-5",
@@ -62,6 +77,11 @@ function getWeather2(zipcode) {
         getWeather(lat, lon);
 
         const temperature = Math.round(data.main.temp - 273.15);
+        const feelsLike = Math.round(data.main.feels_like -273.15);
+        const humidity = data.main.humidity;
+        const windSpeed = Math.round(data.wind.speed * 3.6);
+        const tempMin = Math.round(data.main.temp_min - 273.15);
+        const tempMax = Math.round(data.main.temp_max - 273.15);
         const city = data.name;
         const description = data.weather[0].description;
         const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
@@ -71,8 +91,31 @@ function getWeather2(zipcode) {
             <h2> ${city}</h2>
             <img src="${iconUrl}" alt="${description}" width="100" >
             <div class="current-temp">${temperature}°C</div>
-            <p class = description>${description}</p>
+            <p class = "description">${description}</p>
+ 
+        <div class="weather-details">
+            <div class="detail-item">
+                <div class ="label"> Feels like </div>
+                <div class="value">${feelsLike}°C</div>
             </div>
+
+            <div class = "detail-item">
+                <div class="label"> Daily High / Low </div>
+                <div class="value">${tempMax}°C / ${tempMin}°C</div>
+            </div>
+
+            <div class = "detail-item">
+                <div class="label"> Humidity </div>
+                <div class="value">${humidity}%</div>
+            </div>
+
+            <div class = "detail-item">
+                <div class="label"> Wind Speed </div>
+                <div class="value">${windSpeed} km/h</div>
+            </div>
+        </div>
+    </div>
+
         `)
     })
     .fail(function(errorThrown){
@@ -156,8 +199,14 @@ function getWeather(lat, lon) {
 
 function addToDatabase() {
     $.ajax({
-        url: "/final.php/addLog?request=" + zipcode + "&weather1=" + encodeURIComponent(JSON.stringify(weather1Prompt))+ "&weather2=" + encodeURIComponent(JSON.stringify(weather2Prompt)) + "&openai=" + encodeURIComponent(openAIoutput),
+        url: "/final.php/addLog",
         method: "POST",
+        data: {
+            request: zipcode,
+            weather1: weather1Prompt,
+            weather2: weather2Prompt,
+            openai: openAIoutput
+        }
     })
     .done(function(data) {
         console.log("Log added to database");
@@ -165,6 +214,64 @@ function addToDatabase() {
         console.error("Failed to add log to database:", errorThrown);
     });
 
+}
+
+function fetchLogs() {
+    $.ajax({
+        url: "/final.php/getalllogs",
+        method: "GET"
+    })
+    .done(function(data) {
+        if (data.length != 0)  {
+            $("#logTable").empty();
+            for(let i = 0; i < data.result.length; i++) {
+                console.log("Log entry:", data[i]);
+                 $("#logTable").append(`
+                    <tr>
+                        <td>${data.result[i].timestamp || ""}</td>
+                        <td>${data.result[i].request || ""}</td>
+                        <td>${data.result[i].weather1 || ""}</td>
+                        <td>${data.result[i].weather2 || ""}</td>
+                        <td>${data.result[i].openai || ""}</td>
+                    </tr>
+                `);
+            }
+        } else {
+            console.log("No logs found");
+        }
+    })
+    .fail(function(errorThrown) {
+        console.error("Failed to fetch logs:", errorThrown);
+    });
+}
+
+function fetchZipLogs(zip) {
+    $.ajax({
+        url: "/final.php/getlogsbyzipcode",
+        method: "GET",
+        data: { request: zip }
+    })
+    .done(function(data) {
+        if (data.length != 0)  {
+            $("#logTable").empty();
+            for(let i = 0; i < data.result.length; i++) {
+                 $("#logTable").append(`
+                    <tr>
+                        <td>${data.result[i].timestamp || ""}</td>
+                        <td>${data.result[i].request || ""}</td>
+                        <td>${data.result[i].weather1 || ""}</td>
+                        <td>${data.result[i].weather2 || ""}</td>
+                        <td>${data.result[i].openai || ""}</td>
+                    </tr>
+                `);
+            }
+        } else {
+            console.log("No logs found");
+        }
+    })
+    .fail(function(errorThrown) {
+        console.error("Failed to fetch logs:", errorThrown);
+    });
 }
 
 $(document).ready(function() {
@@ -179,5 +286,32 @@ $(document).ready(function() {
         $("#forecast").html("");
 
         getWeather2(zipcode);
+    });
+
+
+    $("unit-toggle").click(function(){
+        if(weatherData.unit === 'C'){
+            weatherData.unit = 'F';
+            $(this).text('Switch to °C km/h');
+        }else{
+            weatherData.unit = 'C';
+            $(this).text('Switch to °F / mph')
+        }
+
+        displayCurrentWeather(weatherData.current);
+        displayForecast(weatherData.forecast);
+    })
+
+    $("#populateTable").click(function () {
+        fetchLogs();
+    });
+
+    $("#filterByZip").click(function () {
+        const zip = $("#zipcodeInput").val();
+        if (!zip) {
+            alert("Please enter a zipcode.");
+            return;
+        }
+        fetchZipLogs(zip);
     });
 });

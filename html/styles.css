@@ -23,13 +23,9 @@ body{
     margin-top: 20px;
     padding: 16px;
     font-size: 16px;
-    line-height: 1.6;
-    white-space: pre-wrap;
-
     background: #ffffff;
     border-radius: 12px;
-
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
     border: 1px solid #eaeaea;
 }
 
@@ -92,4 +88,54 @@ body{
 font-size: 4rem;
 font-weight: bold;
 margin: 20px 0;
+}
+
+.weather-details {
+    display:grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 15px;
+    margin-top: 30px;
+}
+
+.detail-item {
+    background: rgba(255,255,255,0.1);
+    padding: 15px;
+    border-radius: 10px;
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(102, 126,234, 0.2);
+}
+
+.detail-item .label {
+    font-size: 0.9rem;
+    opacity: 0.7;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+}
+
+.detail-item .value {
+    font-size : 1.4rem;
+    font-weight: bold;
+}
+
+.precip-chance {
+    font-size: 0.9rem;
+    color: #3498db;
+}
+
+.picture {
+    display: flex;
+    justify-content: center;
+}
+.picture img {
+    width: 200px; 
+    height: auto;
+}
+.team-member-card {
+    margin-top: 20px;
+    padding: 16px;
+    font-size: 16px;
+    background: #ffffff;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
+    border: 1px solid #eaeaea;
 }

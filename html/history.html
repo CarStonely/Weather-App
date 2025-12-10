@@ -41,6 +41,30 @@
         </div>
     </nav>
 
+<h3 class="text-center">Log History</h3>
+<table class="table table-striped">
+    <thead>
+        <tr>
+            <th>Timestamp</th>
+            <th>Request</th>
+            <th>Weather 1</th>
+            <th>Weather 2</th>
+            <th>OpenAI</th>
+        </tr>
+    </thead>
+    <tbody id="logTable"></tbody>
+</table>
+
+    <div class="d-flex justify-content-end">
+            <button id="populateTable" class="btn btn-primary">Get All Logs</button>
+        </div>    
+        <div class="d-flex">
+            <label for="zipcodeInput">Filter by Zipcode:</label>
+            <input type="text" id="zipcodeInput" class="form-control w-auto" placeholder="Enter zipcode">
+            <button id="filterByZip" class="btn btn-primary">Filter</button>
+    </div>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js" integrity="sha384-YvpcrYf0tY3lHB60NNkmXc5s9fDVZLESaAA55NDzOxhy9QGkGR46jUqDsod60R3jqr" crossorigin="anonymous"></script>
+<script src="api.js"></script>
+
 </body>
 </html>

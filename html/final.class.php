@@ -216,21 +216,17 @@ class final_rest
     }
     return json_encode($retData);
   }
-  public static function getLogById ($logid) {
-    try {
-      $retData["result"]=GET_SQL("select * from transactions where logid = ?", $logid);
-      $retData["status"] = 0;
-      $retData["message"] = "Log record retrieved";
-    } catch (Exception $e) {
-      $retData["status"] = 1;
-      $retData["message"] = $e->getMessage();
-    }
-    return json_encode($retData);
-  }
   
-//   public static function openaiproxy($endpoint, $payload){
-// 	$apikey = ""
-
-//   }
+	public static function getLogsByZipcode ($request) {
+		try {
+		$retData["result"]=GET_SQL("select * from transactions where request = ?", $request);
+		$retData["status"] = 0;
+		$retData["message"] = "Log record retrieved";
+		} catch (Exception $e) {
+		$retData["status"] = 1;
+		$retData["message"] = $e->getMessage();
+		}
+		return json_encode($retData);
+	}
 }
 
