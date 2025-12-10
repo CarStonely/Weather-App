@@ -6,13 +6,33 @@ body{
       line-height: 1.6;
     }
 
+.wrap header{
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 40px 20px;
+    text-align: center;
+    margin-bottom: 30px;
+    box-shadow: 0 4px 15px rgba(0,0,0, 0.2);
+}
+
+.wrap header h1 {
+    font-size: 2.5rem;
+    font-weight: bold;
+    margin-bottom: 10px;
+}
+
+.wrap header p {
+    font-size: 1.1rem;
+    opacity: 0.95;
+}
+
 #forecast {
     display: grid;
     gap: 20px;
     grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     max-width: 1400px;
     margin: 0 auto;
-    padding: 20px 0;
+    padding: 20px;
 }
 
 #forecast h3{
@@ -163,8 +183,53 @@ margin: 20px 0;
     font-weight: 500;
 }
 
+.landing-hero{
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    padding: 100px 20px;
+}
+
+.feature-card{
+    background: white;
+    padding: 40px 30px;
+    border-radius: 15px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    text-align: center;
+    transition: all 0.3s;
+    height: 100%;
+}
+
+.feature-card h3{
+    color: #667eea;
+    font-size: 1.5rem;
+    margin-bottom: 15px;
+    font-weight: bold;
+}
+
+.feature-card p {
+    color: #5a6c7d;
+    margin: 0;
+    line-height: 1.6;
+}
+
+.team-card {
+    background: white;
+    padding: 40px 30px;
+    border-radius: 15px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+    transition: all 0.3s;
+}
+
+.team-card h4{
+    color: #2c3e50;
+    font-size: 1.8rem;
+    margin-bottom:10px;
+    font-weight: bold;
+}
+
 @media (max-width: 768px) {
-    #forcast{
+    #forecast{
         grid-template-columns: repeat(2,1fr);
         gap : 15px;
         padding: 15px;
