@@ -52,8 +52,11 @@ function getOpenAI(weather1Prompt, weather2Prompt) {
     }).done(function(x){  
             openAIoutput = x.output[1].content[0].text;
             console.log("OpenAI test output:", openAIoutput);
-            $("#aiResponse").append(`
-                <p>${openAIoutput}<p>
+            $("#aiResponse").html(`
+                <div class="ai-summary-card">
+                <h3> AI Weather Summary</h3>
+                <p>${openAIoutput}</p>
+                </div>
             `);
             addToDatabase();
         }).fail(function(errorThrown){
@@ -138,6 +141,7 @@ function getForecast(lat, lon) {
         const temperatures = [];
         const seenDates = [];
         const icons = []; 
+        const precipChances = [];
 
         data.list.forEach(item => {
             const date = item.dt_txt.substring(0, 10);
@@ -147,6 +151,8 @@ function getForecast(lat, lon) {
                 descriptions.push(item.weather[0].description);
                 icons.push(item.weather[0].icon);
                 temperatures.push(Math.round(item.main.temp - 273.15));
+                precipChances.push(item.pop * 100);
+
             }
         });
         console.log("Seen Dates:", data.list);
@@ -171,6 +177,7 @@ function getForecast(lat, lon) {
                     <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
                     <div class="temperature">${temperatures[i]}°C</div>
                     <p class="description">${descriptions[i]}</p>
+                    <div class="precip-chance"> Precipitation Chance: ${precipChances[i]}%</div>
                 </div>
             `);
         }
@@ -288,19 +295,6 @@ $(document).ready(function() {
         getWeather2(zipcode);
     });
 
-
-    $("unit-toggle").click(function(){
-        if(weatherData.unit === 'C'){
-            weatherData.unit = 'F';
-            $(this).text('Switch to °C km/h');
-        }else{
-            weatherData.unit = 'C';
-            $(this).text('Switch to °F / mph')
-        }
-
-        displayCurrentWeather(weatherData.current);
-        displayForecast(weatherData.forecast);
-    })
 
     $("#populateTable").click(function () {
         fetchLogs();

@@ -2,11 +2,14 @@ body{
       margin:0;
       background: linear-gradient(180deg, #eef5ff 0%, var(--bg) 100%);
       color:#0f1724;
+      font-family: 'Segoe UI', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      line-height: 1.6;
     }
+
 #forecast {
     display: grid;
     gap: 20px;
-    grid-template-columns: repeat(6,1fr);
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
     max-width: 1400px;
     margin: 0 auto;
     padding: 20px 0;
@@ -20,13 +23,31 @@ body{
     font-size: 1.8rem;
 }
 #aiResponse {
-    margin-top: 20px;
-    padding: 16px;
-    font-size: 16px;
-    background: #ffffff;
-    border-radius: 12px;
-    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
-    border: 1px solid #eaeaea;
+   max-width: 1400px;
+   margin: 30px auto;
+   padding: 0 20px;
+}
+
+.ai-summary-card {
+    background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+    color: white;
+    padding: 30px;
+    border-radius: 15px;
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2)
+}
+
+.ai-summary-card h3{
+    margin: 0 0 20px 0;
+    font-size: 2.2rem;
+    font-weight: bold;
+    text-align: center;
+}
+
+.ai-summary-card p{
+    font-size: 1.1rem;
+    line-height: 1.8;
+    margin: 0;
+    opacity: 0.95;
 }
 
 .forecast-card{
@@ -67,14 +88,14 @@ body{
 
 #current-weather {
     max-width: 800px;
-    margin: 30px auto;
+    margin: 20px auto;
 }
 
 .current-weather-card {
-    background : white;
+    background : linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     border-radius: 20px;
-    padding: 40px;
-    color: #2c3e50;
+    padding: 35px;
+    color: white;
     text-align: center;
  box-shadow: 0 4px 15px rgba(0,0,0,0.2);
 }
@@ -85,7 +106,7 @@ body{
 }
 
 .current-temp{
-font-size: 4rem;
+font-size: 3rem;
 font-weight: bold;
 margin: 20px 0;
 }
@@ -98,11 +119,11 @@ margin: 20px 0;
 }
 
 .detail-item {
-    background: rgba(255,255,255,0.1);
+    background: rgba(255,255,255,0.2);
     padding: 15px;
     border-radius: 10px;
     backdrop-filter: blur(10px);
-    border: 1px solid rgba(102, 126,234, 0.2);
+    border: 1px solid rgba(255,255,255,0.3);
 }
 
 .detail-item .label {
@@ -115,11 +136,6 @@ margin: 20px 0;
 .detail-item .value {
     font-size : 1.4rem;
     font-weight: bold;
-}
-
-.precip-chance {
-    font-size: 0.9rem;
-    color: #3498db;
 }
 
 .picture {
@@ -138,4 +154,41 @@ margin: 20px 0;
     border-radius: 12px;
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12);
     border: 1px solid #eaeaea;
+}
+
+.precip-chance {
+    font-size: 0.9rem;
+    color: #3498db;
+    margin-top: 10px;
+    font-weight: 500;
+}
+
+@media (max-width: 768px) {
+    #forcast{
+        grid-template-columns: repeat(2,1fr);
+        gap : 15px;
+        padding: 15px;
+    }
+
+    #input-area .d-flex {
+        flex-direction: column;
+    }
+
+    #zipcode, #send {
+        width: 100%;
+    }
+
+    .weather-details {
+        grid-template-columns: repeat(2,1fr);
+    }
+
+    .current-temp {
+        font-size: 2.5rem;
+    }
+}
+
+@media (max-width: 480px) {
+    #forecast {
+        grid-template-columns: 1fr;
+    }
 }
