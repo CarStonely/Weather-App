@@ -8,6 +8,7 @@ services:
     volumes:
       - ./html:/var/www/html/
       - ./password:/var/www/password/
+      - ./data:/var/www/data/
       - ./mycert.crt:/etc/ssl/certs/mycert.crt
       - ./mycert.key:/etc/ssl/private/mycert.key
 

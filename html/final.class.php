@@ -1,6 +1,7 @@
 <?php
-ini_set('display_errors', 1);
+ini_set('display_errors', 0);
 error_reporting(E_ALL);
+ini_set('log_errors', 1);
 class final_rest
 {
 
@@ -88,6 +89,7 @@ class final_rest
  *
  */
   public static function getLevel () {
+		$retData = ['status' => 0, 'message' => 'Method not implemented'];
 		return json_encode ($retData);
   }
 
@@ -124,6 +126,14 @@ class final_rest
  *
  */
 	public static function addLog ($request, $weather1, $weather2, $openai) {
+		// Input validation: limit field lengths to prevent DB bloat
+		if (strlen($request) > 100 || strlen($weather1) > 5000 || 
+		    strlen($weather2) > 5000 || strlen($openai) > 10000) {
+			$retData["status"]=1;
+			$retData["message"]="Input data too long";
+			return json_encode($retData);
+		}
+		
 		try {
             EXEC_SQL("insert into transactions (request, weather1, weather2, openai) values (?,?,?,?)", $request, $weather1, $weather2, $openai);
 			$retData["status"]=0;
@@ -191,7 +201,9 @@ class final_rest
   }
   public static function getLogs ($numRecords) {
 		try {
-      		$retData["result"]=GET_SQL("select * from transactions order by logid desc LIMIT ?", $numRecords);
+      		// SQLite doesn't support LIMIT with placeholders, so sanitize manually
+      		$numRecords = (int)$numRecords; // Cast to integer for safety
+      		$retData["result"]=GET_SQL("select * from transactions order by logid desc LIMIT $numRecords");
 			$retData["status"]=0;
       		$retData["message"]="Retrieved last " . $numRecords . " log records successfully";
 		}

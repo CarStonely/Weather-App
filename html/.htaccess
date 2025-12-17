@@ -1,3 +1,8 @@
+# Protect environment configuration
+<Files ".env.php">
+    Require all denied
+</Files>
+
 #Protect Directory
 # password protect excluding specific ip
  AuthName "Username and password required"
