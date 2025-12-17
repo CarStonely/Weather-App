@@ -13,7 +13,7 @@ class RestServer {
   public function handle() {
   global $METHOD;
     // if (array_key_exists("method", array_change_key_case($_REQUEST, CASE_LOWER)))
-    if ($global_method == "") {
+    if ($global_method != "") {
       $rArray = array_change_key_case($_REQUEST, CASE_LOWER);
       //$method = $rArray["method"];
       $method = $global_method;

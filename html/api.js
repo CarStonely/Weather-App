@@ -1,7 +1,5 @@
-var openAIURL="https://api.openai.com/v1/responses";
-var weather1URL="https://api.open-meteo.com/v1/forecast";
-var weather2URL = "https://api.openweathermap.org/data/2.5/weather"
-var forcastURL = "https://api.openweathermap.org/data/2.5/forecast"
+var apiProxyURL="api-proxy.php";
+var weather1URL="https://api.open-meteo.com/v1/forecast"
 var dfCounter=0;
 var errorCounter=0;
 var latitude = 39.7456;
@@ -36,21 +34,22 @@ function kmhToMph(kmh ){
 
 function getOpenAI(weather1Prompt, weather2Prompt) {
     const openaiAnswer = {
-        model: "gpt-5",
-        input: [
+        model: "gpt-4",
+        messages: [
             { role: "user", content: "Here will be json and give out a 5 sentence summary of the weekly forcast from the information from the json"+JSON.stringify(weather1Prompt) + "Here is more json and information about the same place "+ JSON.stringify(weather2Prompt)}//weatherPrompt }
         ],
     };
     a=$.ajax({
-        url: openAIURL,
+        url: apiProxyURL,
         method: "POST",
         contentType: "application/json",
-        headers: {
-            "Authorization": "Bearer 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"
-        },
-    data: JSON.stringify(openaiAnswer)
+        dataType: "json",
+    data: JSON.stringify({
+        service: "openai",
+        data: openaiAnswer
+    })
     }).done(function(x){  
-            openAIoutput = x.output[1].content[0].text;
+            openAIoutput = x.choices[0].message.content;
             console.log("OpenAI test output:", openAIoutput);
             $("#aiResponse").html(`
                 <div class="ai-summary-card">
@@ -59,32 +58,47 @@ function getOpenAI(weather1Prompt, weather2Prompt) {
                 </div>
             `);
             addToDatabase();
-        }).fail(function(errorThrown){
-            console.error("OpenAI request failed:", errorThrown);
+        }).fail(function(jqXHR, textStatus, errorThrown){
+            console.error("OpenAI request failed:");
+            console.error("Status:", jqXHR.status);
+            console.error("Status Text:", jqXHR.statusText);
+            console.error("Response Text:", jqXHR.responseText);
+            console.error("Error:", errorThrown);
         });
 }
 
 function getWeather2(zipcode) {
+    // Validate zipcode format (5 digits)
+    if (!/^\d{5}$/.test(zipcode)) {
+        console.error("Invalid zipcode format. Must be 5 digits.");
+        alert("Please enter a valid 5-digit US zipcode.");
+        return;
+    }
+    
     $.ajax({
-        url: weather2URL,
-        method: "GET",
-        data: {
-            zip: zipcode,
-            appid: "e81fed8a1312d1c77b92cf11e4417e71"
-        }
+        url: apiProxyURL,
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({
+            service: "weather",
+            zipcode: zipcode,
+            apiType: "current"
+        }),
+        dataType: "json"
     })
     .done(function(data) {   
+        console.log('Weather API Response:', data);
         lon = data.coord.lon;
         lat = data.coord.lat;
         getForecast(lat, lon);
         getWeather(lat, lon);
 
-        const temperature = Math.round(data.main.temp - 273.15);
-        const feelsLike = Math.round(data.main.feels_like -273.15);
+        const temperature = Math.round(data.main.temp);
+        const feelsLike = Math.round(data.main.feels_like);
         const humidity = data.main.humidity;
-        const windSpeed = Math.round(data.wind.speed * 3.6);
-        const tempMin = Math.round(data.main.temp_min - 273.15);
-        const tempMax = Math.round(data.main.temp_max - 273.15);
+        const windSpeed = Math.round(data.wind.speed);
+        const tempMin = Math.round(data.main.temp_min);
+        const tempMax = Math.round(data.main.temp_max);
         const city = data.name;
         const description = data.weather[0].description;
         const iconUrl = `https://openweathermap.org/img/wn/${data.weather[0].icon}@2x.png`;
@@ -93,18 +107,18 @@ function getWeather2(zipcode) {
             <div class ="current-weather-card">
             <h2> ${city}</h2>
             <img src="${iconUrl}" alt="${description}" width="100" >
-            <div class="current-temp">${temperature}°C</div>
+            <div class="current-temp">${temperature}°F</div>
             <p class = "description">${description}</p>
  
         <div class="weather-details">
             <div class="detail-item">
                 <div class ="label"> Feels like </div>
-                <div class="value">${feelsLike}°C</div>
+                <div class="value">${feelsLike}°F</div>
             </div>
 
             <div class = "detail-item">
                 <div class="label"> Daily High / Low </div>
-                <div class="value">${tempMax}°C / ${tempMin}°C</div>
+                <div class="value">${tempMax}°F / ${tempMin}°F</div>
             </div>
 
             <div class = "detail-item">
@@ -121,20 +135,38 @@ function getWeather2(zipcode) {
 
         `)
     })
-    .fail(function(errorThrown){
-            console.error("Weather request failed:", errorThrown);
-            alert("Invalid Zipcode. Please try again.");
+    .fail(function(jqXHR, textStatus, errorThrown){
+            console.error("Weather request failed:");
+            console.error("Status:", jqXHR.status);
+            console.error("Status Text:", jqXHR.statusText);
+            console.error("Response Text:", jqXHR.responseText);
+            console.error("Text Status:", textStatus);
+            console.error("Error Thrown:", errorThrown);
+            
+            let errorMsg = "Weather request failed. ";
+            if (jqXHR.status === 404) {
+                errorMsg += "Zipcode not found.";
+            } else if (jqXHR.status === 500) {
+                errorMsg += "Server error. Check API configuration.";
+            } else if (jqXHR.status === 0) {
+                errorMsg += "Network error or CORS issue.";
+            } else {
+                errorMsg += "Status: " + jqXHR.status;
+            }
+            alert(errorMsg);
         });
 }
 function getForecast(lat, lon) {
     $.ajax({
-        url: forcastURL,
-        method: "GET",
-        data: {
-            lat: lat,
-            lon: lon,
-            appid: "e81fed8a1312d1c77b92cf11e4417e71"
-        }
+        url: apiProxyURL,
+        method: "POST",
+        contentType: "application/json",
+        data: JSON.stringify({
+            service: "weather",
+            zipcode: lat + "," + lon,
+            apiType: "forecast"
+        }),
+        dataType: "json"
     })
     .done(function(data) {   
         const descriptions = [];
@@ -150,7 +182,7 @@ function getForecast(lat, lon) {
                 seenDates.push(date);
                 descriptions.push(item.weather[0].description);
                 icons.push(item.weather[0].icon);
-                temperatures.push(Math.round(item.main.temp - 273.15));
+                temperatures.push(Math.round(item.main.temp));
                 precipChances.push(item.pop * 100);
 
             }
@@ -175,7 +207,7 @@ function getForecast(lat, lon) {
                 <div class="forecast-card">
                     <h4>${displayDate}</h4>
                     <img src="${iconUrl}" alt="${descriptions[i]}" width="80" height="80">
-                    <div class="temperature">${temperatures[i]}°C</div>
+                    <div class="temperature">${temperatures[i]}°F</div>
                     <p class="description">${descriptions[i]}</p>
                     <div class="precip-chance"> Precipitation Chance: ${precipChances[i]}%</div>
                 </div>

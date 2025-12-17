@@ -1,0 +1,7 @@
+# Ignore environment files with sensitive data
+html/.env.php
+.env.php
+*.key
+*.crt
+*.pem
+cse383.db
