@@ -1,15 +1,5 @@
 # CSE383 Final Project - Weather Application
 
-## ⚠️ IMPORTANT SECURITY NOTICE
-
-**The API keys in this repository have been exposed and should be revoked immediately!**
-
-### Immediate Actions Required:
-1. **Revoke the exposed OpenAI API key** at https://platform.openai.com/api-keys
-2. **Regenerate the OpenWeather API key** at https://home.openweathermap.org/api_keys
-3. Update `html/api-proxy.php` with new keys or use environment variables
-4. Never commit API keys to version control
-
 ### Secure Configuration:
 API keys are now handled server-side through `api-proxy.php`. For better security:
 - Use environment variables instead of hardcoded keys

@@ -35,6 +35,47 @@ let weather1Prompt = '';
 let weather2Prompt = '';
 let openAIoutput = '';
 let zipcode = 0;
+let isLoading = false;
+
+// Error message display
+function showError(message) {
+    const $errorDiv = $('#error-message');
+    $errorDiv.html(`
+        <strong>⚠️ Error:</strong> ${escapeHtml(message)}
+        <button type="button" class="btn-close float-end" data-bs-dismiss="alert" aria-label="Close"></button>
+    `);
+    $errorDiv.removeClass('d-none');
+    // Auto-hide after 8 seconds
+    setTimeout(() => {
+        $errorDiv.addClass('d-none');
+    }, 8000);
+}
+
+function clearError() {
+    $('#error-message').addClass('d-none');
+}
+
+// Loading state management
+function setLoading(loading) {
+    isLoading = loading;
+    const $button = $('#send');
+    const $input = $('#zipcode');
+    
+    if (loading) {
+        $button.prop('disabled', true);
+        $input.prop('disabled', true);
+        $button.find('.button-text').addClass('d-none');
+        $button.find('.spinner-border').removeClass('d-none');
+        $button.find('.loading-text').removeClass('d-none');
+        clearError(); // Clear any previous errors
+    } else {
+        $button.prop('disabled', false);
+        $input.prop('disabled', false);
+        $button.find('.button-text').removeClass('d-none');
+        $button.find('.spinner-border').addClass('d-none');
+        $button.find('.loading-text').addClass('d-none');
+    }
+}
 
 // Simple in-memory cache for API responses
 const cache = {
@@ -68,12 +109,20 @@ function escapeHtml(unsafe) {
 }
 
 function getOpenAI(weather1Prompt, weather2Prompt) {
+    console.log("=== Starting OpenAI Request ===");
+    console.log("Weather1 Prompt:", weather1Prompt);
+    console.log("Weather2 Prompt:", weather2Prompt);
+    console.log("CSRF Token:", csrfToken);
+    
     const openaiAnswer = {
         model: OPENAI_MODEL,
         messages: [
             { role: "user", content: "Here will be json and give out a 5 sentence summary of the weekly forcast from the information from the json"+JSON.stringify(weather1Prompt) + "Here is more json and information about the same place "+ JSON.stringify(weather2Prompt)}
         ],
     };
+    
+    console.log("OpenAI Request Payload:", JSON.stringify(openaiAnswer));
+    
     const ajaxRequest = $.ajax({
         url: API_PROXY_URL,
         method: "POST",
@@ -85,6 +134,8 @@ function getOpenAI(weather1Prompt, weather2Prompt) {
             csrf_token: csrfToken
         })
     }).done(function(x){  
+            console.log("=== OpenAI Response Received ===");
+            console.log("Full Response:", x);
             openAIoutput = x.choices[0].message.content;
             console.log("OpenAI test output:", openAIoutput);
             $("#aiResponse").html(`
@@ -94,12 +145,34 @@ function getOpenAI(weather1Prompt, weather2Prompt) {
                 </div>
             `);
             addToDatabase();
+            setLoading(false);  // Clear loading after OpenAI completes
         }).fail(function(jqXHR, textStatus, errorThrown){
-            console.error("OpenAI request failed:");
+            console.error("=== OpenAI Request Failed ===");
             console.error("Status:", jqXHR.status);
             console.error("Status Text:", jqXHR.statusText);
             console.error("Response Text:", jqXHR.responseText);
             console.error("Error:", errorThrown);
+            
+            let aiErrorMsg = "AI weather summary unavailable. ";
+            if (jqXHR.status === 429) {
+                aiErrorMsg += "Rate limit reached. Please try again in a few minutes.";
+            } else if (jqXHR.status === 401 || jqXHR.status === 403) {
+                aiErrorMsg += "API authentication failed. Please check configuration.";
+            } else if (jqXHR.status === 500) {
+                aiErrorMsg += "OpenAI service error. Please try again later.";
+            } else {
+                aiErrorMsg += "Service temporarily unavailable.";
+            }
+            
+            // Show error in both alert and card
+            showError(aiErrorMsg);
+            $("#aiResponse").html(`
+                <div class="ai-summary-card" style="background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);">
+                <h3>⚠️ AI Summary Unavailable</h3>
+                <p>${escapeHtml(aiErrorMsg)}</p>
+                </div>
+            `);
+            setLoading(false);
         });
 }
 
@@ -107,7 +180,7 @@ function getWeather2(zipcode) {
     // Validate zipcode format (5 digits)
     if (!ZIPCODE_PATTERN.test(zipcode)) {
         console.error("Invalid zipcode format. Must be 5 digits.");
-        alert("Please enter a valid 5-digit US zipcode.");
+        showError("Please enter a valid 5-digit US zipcode.");
         return;
     }
     
@@ -116,9 +189,16 @@ function getWeather2(zipcode) {
     const cachedData = cache.get(cacheKey);
     if (cachedData) {
         console.log("Using cached weather data");
-        processWeatherData(cachedData);
+        setLoading(true);
+        // Small delay to show loading state even for cached data
+        setTimeout(() => {
+            processWeatherData(cachedData);
+            // Don't call setLoading(false) here - let OpenAI handle it
+        }, 300);
         return;
     }
+    
+    setLoading(true);
     
     $.ajax({
         url: API_PROXY_URL,
@@ -137,6 +217,7 @@ function getWeather2(zipcode) {
         // Cache the response
         cache.set(`weather_${zipcode}`, data);
         processWeatherData(data);
+        // Don't call setLoading(false) here - let OpenAI completion handle it
     })
     .fail(function(jqXHR, textStatus, errorThrown){
             console.error("Weather request failed:");
@@ -148,15 +229,20 @@ function getWeather2(zipcode) {
             
             let errorMsg = "Weather request failed. ";
             if (jqXHR.status === 404) {
-                errorMsg += "Zipcode not found.";
+                errorMsg += "Zipcode not found. Please check the zipcode and try again.";
+            } else if (jqXHR.status === 403) {
+                errorMsg += "Access denied. Please check your API configuration.";
+            } else if (jqXHR.status === 429) {
+                errorMsg += "Rate limit exceeded. Please wait a moment and try again.";
             } else if (jqXHR.status === 500) {
-                errorMsg += "Server error. Check API configuration.";
+                errorMsg += "Server error. Please try again later.";
             } else if (jqXHR.status === 0) {
-                errorMsg += "Network error or CORS issue.";
+                errorMsg += "Network error. Please check your internet connection.";
             } else {
-                errorMsg += "Status: " + jqXHR.status;
+                errorMsg += "Unexpected error (Status: " + jqXHR.status + "). Please try again.";
             }
-            alert(errorMsg);
+            showError(errorMsg);
+            setLoading(false);
         });
 }
 
@@ -317,9 +403,14 @@ getCSRFToken();
 
 $(document).ready(function() {
     $("#send").click(function () {
+        // Prevent multiple submissions
+        if (isLoading) {
+            return;
+        }
+        
         zipcode = $("#zipcode").val();
         if (!zipcode.trim()) {
-            alert("Please enter zipcode");
+            showError("Please enter a zipcode to get weather information.");
             return;
         }
         $("#input-area h3").remove();
@@ -327,6 +418,13 @@ $(document).ready(function() {
         $("#forecast").html("");
 
         getWeather2(zipcode);
+    });
+    
+    // Add Enter key support
+    $("#zipcode").on('keypress', function(e) {
+        if (e.which === 13 && !isLoading) {
+            $("#send").click();
+        }
     });
 });
 
