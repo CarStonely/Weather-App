@@ -55,6 +55,40 @@ function clearError() {
     $('#error-message').addClass('d-none');
 }
 
+// Cache indicator display
+function showCacheIndicator(message, isFromCache = false) {
+    const $cacheDiv = $('#cache-indicator');
+    const icon = isFromCache ? '<i class="bi bi-clock-history"></i>' : '<i class="bi bi-check-circle"></i>';
+    $cacheDiv.html(`
+        ${icon} <span>${escapeHtml(message)}</span>
+        <button type="button" class="btn-close float-end" data-bs-dismiss="alert" aria-label="Close"></button>
+    `);
+    $cacheDiv.removeClass('d-none');
+    if (isFromCache) {
+        $cacheDiv.removeClass('alert-success').addClass('alert-info');
+    } else {
+        $cacheDiv.removeClass('alert-info').addClass('alert-success');
+    }
+    // Auto-hide after 5 seconds
+    setTimeout(() => {
+        $cacheDiv.addClass('d-none');
+    }, 5000);
+}
+
+function clearCacheIndicator() {
+    $('#cache-indicator').addClass('d-none');
+}
+
+// Format timestamp
+function formatTimestamp() {
+    const now = new Date();
+    return now.toLocaleTimeString('en-US', { 
+        hour: 'numeric', 
+        minute: '2-digit',
+        hour12: true 
+    });
+}
+
 // Loading state management
 function setLoading(loading) {
     isLoading = loading;
@@ -68,6 +102,7 @@ function setLoading(loading) {
         $button.find('.spinner-border').removeClass('d-none');
         $button.find('.loading-text').removeClass('d-none');
         clearError(); // Clear any previous errors
+        clearCacheIndicator(); // Clear cache indicator
     } else {
         $button.prop('disabled', false);
         $input.prop('disabled', false);
@@ -87,14 +122,19 @@ const cache = {
             sessionStorage.removeItem(key);
             return null;
         }
-        return data.value;
+        return data;
     },
     set: function(key, value) {
         const data = {
             value: value,
-            expiry: Date.now() + CACHE_DURATION
+            expiry: Date.now() + CACHE_DURATION,
+            timestamp: Date.now()
         };
         sessionStorage.setItem(key, JSON.stringify(data));
+    },
+    getTimestamp: function(key) {
+        const data = this.get(key);
+        return data ? data.timestamp : null;
     }
 };
 
@@ -189,10 +229,13 @@ function getWeather2(zipcode) {
     const cachedData = cache.get(cacheKey);
     if (cachedData) {
         console.log("Using cached weather data");
+        const timestamp = new Date(cachedData.timestamp);
+        const timeStr = timestamp.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
+        showCacheIndicator(`Using cached data from ${timeStr}`, true);
         setLoading(true);
         // Small delay to show loading state even for cached data
         setTimeout(() => {
-            processWeatherData(cachedData);
+            processWeatherData(cachedData.value);
             // Don't call setLoading(false) here - let OpenAI handle it
         }, 300);
         return;
@@ -216,6 +259,8 @@ function getWeather2(zipcode) {
         console.log('Weather API Response:', data);
         // Cache the response
         cache.set(`weather_${zipcode}`, data);
+        const timeStr = formatTimestamp();
+        showCacheIndicator(`Data updated at ${timeStr}`, false);
         processWeatherData(data);
         // Don't call setLoading(false) here - let OpenAI completion handle it
     })
