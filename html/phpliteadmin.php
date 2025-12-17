@@ -44,7 +44,14 @@
 // Please see https://bitbucket.org/phpliteadmin/public/wiki/Configuration for more details
 
 //password to gain access (set an empty password to disable authentication completely)
-$password = 'Bigchese123#@';
+// Load password from environment config
+$envFile = __DIR__ . '/.env.php';
+if (file_exists($envFile)) {
+    $config = require $envFile;
+    $password = $config['PHPLITEADMIN_PASSWORD'] ?? 'admin';
+} else {
+    $password = 'admin'; // fallback
+}
 
 //directory relative to this file to search for databases (if false, manually list databases in the $databases variable)
 $directory = '.';

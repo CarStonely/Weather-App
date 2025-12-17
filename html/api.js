@@ -1,36 +1,11 @@
-var apiProxyURL="api-proxy.php";
-var weather1URL="https://api.open-meteo.com/v1/forecast"
-var dfCounter=0;
-var errorCounter=0;
-var latitude = 39.7456;
-var longitude = -97.0892;
+var apiProxyURL = "api-proxy.php";
+var weather1URL = "https://api.open-meteo.com/v1/forecast";
 let lat = 0;
 let lon = 0;
-var proceessRunCounter=0;
-var loadCounter=0;
-var loadRunCounter=0;
-let networkCounter = 0;
-let lastTx = 0;
-let lastRx = 0;
-let lastTime = Date.now();
 let weather1Prompt = '';
 let weather2Prompt = '';
 let openAIoutput = '';
 let zipcode = 0;
-
-var weatherData ={
-    current: null,
-    forecast: null,
-    unit: 'C'
-};
-
-function celciusToFarenheit(c){
-    return (c * 9/5) + 32;
-}
-
-function kmhToMph(kmh ){
-   return kmh * 0.621371
-}
 
 function getOpenAI(weather1Prompt, weather2Prompt) {
     const openaiAnswer = {
@@ -39,7 +14,7 @@ function getOpenAI(weather1Prompt, weather2Prompt) {
             { role: "user", content: "Here will be json and give out a 5 sentence summary of the weekly forcast from the information from the json"+JSON.stringify(weather1Prompt) + "Here is more json and information about the same place "+ JSON.stringify(weather2Prompt)}//weatherPrompt }
         ],
     };
-    a=$.ajax({
+    const ajaxRequest = $.ajax({
         url: apiProxyURL,
         method: "POST",
         contentType: "application/json",
@@ -128,7 +103,7 @@ function getWeather2(zipcode) {
 
             <div class = "detail-item">
                 <div class="label"> Wind Speed </div>
-                <div class="value">${windSpeed} km/h</div>
+                <div class="value">${windSpeed} mph</div>
             </div>
         </div>
     </div>
@@ -255,64 +230,6 @@ function addToDatabase() {
 
 }
 
-function fetchLogs() {
-    $.ajax({
-        url: "/final.php/getalllogs",
-        method: "GET"
-    })
-    .done(function(data) {
-        if (data.length != 0)  {
-            $("#logTable").empty();
-            for(let i = 0; i < data.result.length; i++) {
-                console.log("Log entry:", data[i]);
-                 $("#logTable").append(`
-                    <tr>
-                        <td>${data.result[i].timestamp || ""}</td>
-                        <td>${data.result[i].request || ""}</td>
-                        <td>${data.result[i].weather1 || ""}</td>
-                        <td>${data.result[i].weather2 || ""}</td>
-                        <td>${data.result[i].openai || ""}</td>
-                    </tr>
-                `);
-            }
-        } else {
-            console.log("No logs found");
-        }
-    })
-    .fail(function(errorThrown) {
-        console.error("Failed to fetch logs:", errorThrown);
-    });
-}
-
-function fetchZipLogs(zip) {
-    $.ajax({
-        url: "/final.php/getlogsbyzipcode",
-        method: "GET",
-        data: { request: zip }
-    })
-    .done(function(data) {
-        if (data.length != 0)  {
-            $("#logTable").empty();
-            for(let i = 0; i < data.result.length; i++) {
-                 $("#logTable").append(`
-                    <tr>
-                        <td>${data.result[i].timestamp || ""}</td>
-                        <td>${data.result[i].request || ""}</td>
-                        <td>${data.result[i].weather1 || ""}</td>
-                        <td>${data.result[i].weather2 || ""}</td>
-                        <td>${data.result[i].openai || ""}</td>
-                    </tr>
-                `);
-            }
-        } else {
-            console.log("No logs found");
-        }
-    })
-    .fail(function(errorThrown) {
-        console.error("Failed to fetch logs:", errorThrown);
-    });
-}
-
 $(document).ready(function() {
     $("#send").click(function () {
         zipcode = $("#zipcode").val();
@@ -325,19 +242,5 @@ $(document).ready(function() {
         $("#forecast").html("");
 
         getWeather2(zipcode);
-    });
-
-
-    $("#populateTable").click(function () {
-        fetchLogs();
-    });
-
-    $("#filterByZip").click(function () {
-        const zip = $("#zipcodeInput").val();
-        if (!zip) {
-            alert("Please enter a zipcode.");
-            return;
-        }
-        fetchZipLogs(zip);
     });
 });
